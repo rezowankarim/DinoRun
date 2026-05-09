@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Dino Run</title>
+    <style>
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #222;
+            margin-top: 30px;
+            user-select: none;
+            color: #ccc;
+        }
+
+        #gameBoard {
+            width: 700px;
+            height: 300px;
+            position: relative;
+            overflow: hidden;
+            background-color: #5c94fc; 
+            box-shadow: 0px 5px 15px rgba(0,0,0,0.5);
+            border: 4px solid #fff;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        #ground {
+            position: absolute;
+            bottom: 0;
+            width: 1400px; 
+            height: 50px;
+            background: repeating-linear-gradient(
+                45deg, #c84c0c, #c84c0c 20px, #8c2c00 20px, #8c2c00 40px
+            );
+            border-top: 4px solid #000;
+        }
+
+        /* Background Clouds */
+        .bg-cloud {
+            width: 80px; height: 25px; background: rgba(255,255,255,0.7);
+            position: absolute; border-radius: 20px;
+            animation: moveClouds 20s linear infinite;
+        }
+        .bg-cloud::before {
+            content: ''; position: absolute; width: 40px; height: 40px;
+            background: rgba(255,255,255,0.7); border-radius: 50%; top: -15px; left: 15px;
+        }
+
+        @keyframes moveClouds {
+            from { left: 700px; }
+            to { left: -100px; }
+        }
+
+        /* Dino 🦕 */
+        #dino {
+            width: 40px;
+            height: 40px;
+            position: absolute;
+            bottom: 50px;
+            left: 100px;
+            font-size: 35px;
+            line-height: 40px;
+            transform: scaleX(-1);
+            z-index: 10;
+        }
+
+        /* Running Animation (Wobble Effect) */
+        .running {
+            animation: runAnim 0.3s infinite alternate ease-in-out;
+        }
+        @keyframes runAnim {
+            0% { transform: scaleX(-1) rotate(-10deg) translateY(0); }
+            100% { transform: scaleX(-1) rotate(10deg) translateY(-2px); }
+        }
+
+        /* Invincible Blinking */
+        .blink {
+            animation: blinkAnim 0.2s infinite;
+        }
+        @keyframes blinkAnim {
+            0% { opacity: 1; }
+            50% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+
+        /* Entities */
+        .entity {
+            position: absolute;
+            font-size: 35px;
+            line-height: 40px;
+            z-index: 9;
+            transform: scaleX(-1);
+        }
+
+        /* Score & Lives */
+        #topPanel {
+            display: flex;
+            justify-content: space-between;
+            width: 700px;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+            margin-top: 10px;
+            text-transform: uppercase;
+        }
+
+        .instructions {
+            margin-top: 15px;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        /* Game Over Screen */
+        #gameOverScreen {
+            display: none; /* Hidden by default */
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            color: white;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        #gameOverScreen h2 {
+            margin: 0;
+            font-size: 40px;
+            color: #ff4d4d;
+            text-shadow: 2px 2px 0 #000;
+        }
+        #gameOverScreen p {
+            font-size: 24px;
+            margin: 10px 0 20px;
+            font-weight: bold;
+        }
+        #playAgainBtn {
+            padding: 10px 25px;
+            font-size: 20px;
+            font-weight: bold;
+            font-family: inherit;
+            cursor: pointer;
+            background: #fdbb2d;
+            border: 2px solid #fff;
+            border-radius: 5px;
+            color: #222;
+            transition: 0.2s;
+        }
+        #playAgainBtn:hover {
+            background: #ffcc55;
+            transform: scale(1.05);
+        }
+
+        /* Credits Section */
+        .credits {
+            margin-top: 40px;
+            padding-top: 15px;
+            border-top: 1px dashed #555;
+            width: 700px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: #999;
+        }
+        .credits a {
+            color: #5c94fc;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .credits a:hover {
+            text-decoration: underline;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="topPanel">
+        <div>SCORE: <span id="score">000000</span></div>
+        <div style="color: #ff4d4d;">LIVES: <span id="livesDisplay">❤️</span></div>
+    </div>
+
+    <div id="gameBoard" onclick="jump()">
+        <div class="bg-cloud" style="top: 30px; animation-duration: 25s;"></div>
+        <div class="bg-cloud" style="top: 80px; animation-duration: 18s; animation-delay: -5s;"></div>
+        
+        <div id="ground"></div>
+        <div id="dino" class="running">🦕</div>
+        
+        <div id="gameOverScreen">
+            <h2>GAME OVER 💀</h2>
+            <p>FINAL SCORE: <span id="finalScore">0</span></p>
+            <button id="playAgainBtn" onclick="restartGame(event)">PLAY AGAIN</button>
+        </div>
+    </div>
+
+    <div class="instructions">
+        Press 'Spacebar' or Click inside the box to Jump. <br>
+        🦜 = +1 Life &nbsp;|&nbsp; 🐕 & others = -1 Life
+    </div>
+
+    <div class="credits">
+        <div>Idea: <a href="https://github.com/rezowankarim" target="_blank">Rezowan</a></div>
+        <div>Developed by: Gemini</div>
+    </div>
+
+    <script>
+        const dino = document.getElementById("dino");
+        const ground = document.getElementById("ground");
+        const scoreSpan = document.getElementById("score");
+        const livesSpan = document.getElementById("livesDisplay");
+        const gameBoard = document.getElementById("gameBoard");
+        const gameOverScreen = document.getElementById("gameOverScreen");
+        const finalScoreSpan = document.getElementById("finalScore");
+
+        // Game State
+        let isJumping = false;
+        let dinoY = 50; 
+        let jumpVelocity = 0;
+        const gravity = 0.8;
+        let groundX = 0;
+        
+        let score = 0;
+        let lives = 1;
+        let gameSpeed = 4.5;
+        let isGameOver = false;
+        let isInvincible = false;
+
+        let nextParrotScore = 500;
+        let nextDogScore = 1100;
+
+        let activeEntities = []; 
+        let spawnTimer = 0;
+
+        // Obstacles & Power-ups
+        const regularObstacles = [
+            { text: '🌵', type: 'bad', y: 50, w: 35 },
+            { text: '🌵🌵', type: 'bad', y: 50, w: 70 },
+            { text: '🧱', type: 'bad', y: 50, w: 35 },
+            { text: '🧱🧱', type: 'bad', y: 50, w: 70 }
+        ];
+        const advancedObstacles = [
+            { text: '☁️', type: 'bad', y: 50, w: 40 },
+            { text: '🌩️', type: 'bad', y: 50, w: 40 },
+            { text: '🕊️', type: 'bad', y: 80, w: 40 },
+            { text: '🕊️', type: 'bad', y: 130, w: 40 }
+        ];
+
+        function jump() {
+            if (!isJumping && !isGameOver) {
+                isJumping = true;
+                jumpVelocity = 14; 
+                dino.classList.remove('running'); 
+            }
+        }
+
+        document.addEventListener("keydown", function(event) {
+            if (event.code === "Space" || event.code === "ArrowUp") {
+                jump();
+                event.preventDefault();
+            }
+        });
+
+        function updateLives() {
+            let hearts = "";
+            for (let i = 0; i < lives; i++) hearts += "❤️";
+            livesSpan.innerText = hearts || "💀";
+        }
+
+        function triggerInvincibility() {
+            isInvincible = true;
+            dino.classList.add('blink');
+            setTimeout(() => {
+                isInvincible = false;
+                dino.classList.remove('blink');
+            }, 1000);
+        }
+
+        function spawnEntity() {
+            spawnTimer -= gameSpeed;
+            if (spawnTimer <= 0) {
+                let eInfo;
+                
+                if (score >= nextParrotScore) {
+                    eInfo = { text: '🦜', type: 'good', y: 100, w: 40 };
+                    nextParrotScore += 500;
+                } else if (score >= nextDogScore) {
+                    eInfo = { text: '🐕', type: 'bad', y: 50, w: 40 };
+                    nextDogScore += 1100;
+                } else {
+                    let available = [...regularObstacles];
+                    if (score > 200) available = available.concat(advancedObstacles);
+                    eInfo = available[Math.floor(Math.random() * available.length)];
+                }
+
+                let el = document.createElement('div');
+                el.className = 'entity';
+                el.innerText = eInfo.text;
+                el.style.bottom = eInfo.y + 'px';
+                
+                if (['🌵', '🌵🌵', '🧱', '🧱🧱', '☁️', '🌩️'].includes(eInfo.text)) {
+                    el.style.transform = "scaleX(1)"; 
+                }
+
+                el.style.left = '700px';
+                gameBoard.appendChild(el);
+
+                activeEntities.push({
+                    el: el, type: eInfo.type, x: 700, y: eInfo.y, w: eInfo.w, h: 40, hit: false
+                });
+
+                spawnTimer = 150 + Math.random() * (300 - (gameSpeed * 10)); 
+            }
+        }
+
+        function showGameOver() {
+            isGameOver = true;
+            dino.classList.remove('running');
+            finalScoreSpan.innerText = score;
+            gameOverScreen.style.display = "flex";
+        }
+
+        function restartGame(event) {
+            event.stopPropagation(); // Prevents jump from triggering on click
+            location.reload(); 
+        }
+
+        function gameLoop() {
+            if (isGameOver) return;
+
+            // Jump Logic
+            if (isJumping) {
+                dinoY += jumpVelocity;
+                jumpVelocity -= gravity;
+
+                if (dinoY <= 50) {
+                    dinoY = 50;
+                    isJumping = false;
+                    jumpVelocity = 0;
+                    if (!isInvincible) dino.classList.add('running');
+                }
+            }
+            dino.style.bottom = dinoY + "px";
+
+            // Ground Loop
+            groundX -= gameSpeed;
+            if (groundX <= -700) groundX = 0;
+            ground.style.left = groundX + "px";
+
+            // Entity Movement & Collision
+            spawnEntity();
+
+            let dinoRect = { left: 110, right: 130, top: dinoY, bottom: dinoY + 30 };
+
+            for (let i = 0; i < activeEntities.length; i++) {
+                let ent = activeEntities[i];
+                ent.x -= gameSpeed;
+                ent.el.style.left = ent.x + "px";
+
+                if (ent.x < -100) {
+                    ent.el.remove();
+                    activeEntities.splice(i, 1);
+                    i--;
+                    continue;
+                }
+
+                if (!ent.hit) {
+                    let entRect = { left: ent.x + 5, right: ent.x + ent.w - 5, top: ent.y, bottom: ent.y + 35 };
+
+                    if (entRect.left < dinoRect.right && entRect.right > dinoRect.left && 
+                        entRect.top < dinoRect.bottom && entRect.bottom > dinoRect.top) {
+                        
+                        ent.hit = true;
+
+                        if (ent.type === 'good') { 
+                            lives++;
+                            updateLives();
+                            ent.el.style.display = 'none'; 
+                        } 
+                        else if (ent.type === 'bad' && !isInvincible) { 
+                            lives--;
+                            updateLives();
+                            
+                            if (lives <= 0) {
+                                showGameOver();
+                                return;
+                            } else {
+                                triggerInvincibility(); 
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Score & Speed
+            score++;
+            if (score % 5 === 0) {
+                scoreSpan.innerText = Math.floor(score / 5).toString().padStart(6, '0');
+                
+                let realScore = Math.floor(score / 5);
+                if (realScore > 100 && realScore < 300) {
+                    gameSpeed = 5;
+                } else if (realScore >= 300) {
+                    gameSpeed = 5 + Math.floor((realScore - 300) / 200) * 0.5;
+                }
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Initialize Game
+        updateLives();
+        requestAnimationFrame(gameLoop);
+    </script>
+
+</body>
+</html>
